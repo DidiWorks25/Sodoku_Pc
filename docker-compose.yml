@@ -1,0 +1,57 @@
+# ============================================
+# AGENT DEVOPS - DOCKER COMPOSE SUDOKU
+# ============================================
+
+version: '3.8'
+
+services:
+  sudoku-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sudoku-game
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - sudoku-network
+
+  # Monitoring avec Prometheus (optionnel)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sudoku-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    networks:
+      - sudoku-network
+    profiles:
+      - monitoring
+
+  # Grafana pour les dashboards (optionnel)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sudoku-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - sudoku-network
+    profiles:
+      - monitoring
+
+networks:
+  sudoku-network:
+    driver: bridge
